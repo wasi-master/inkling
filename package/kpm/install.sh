@@ -1,9 +1,11 @@
 #!/bin/sh
-# KPM runs this after unpacking the package, also for an upgrade.
+# KPM runs this after unpacking the package, also for an upgrade. When it
+# fails, KPM runs uninstall.sh, which must then leave the Inkling that was
+# already there alone: "unfinished" tells it so.
 R="${INKLING_ROOT:-/mnt/us}"
 APP="$R/extensions/inkling"
 OLD="$R/extensions/inkling.old"
-cd "$(dirname "$0")/files" || exit 1
+cd "$(dirname "$0")" && touch unfinished && cd files || exit 1
 
 if ps axw 2>/dev/null | grep -v grep | grep -qE "bin/inkling ui|inkling-ui ui"; then
     echo "Inkling is open. Close it first, then try again."
@@ -32,6 +34,6 @@ if [ -d "$R/koreader/plugins" ]; then
     rm -rf "$R/koreader/plugins/inkling.koplugin"
     cp -R koreader/plugins/inkling.koplugin "$R/koreader/plugins/"
 fi
-cd .. && rm -rf files   # no need to keep it twice
+cd .. && rm -rf files unfinished   # no need to keep it twice
 sync
 echo "$ver is installed. Open it from your library, KUAL or KOReader."
