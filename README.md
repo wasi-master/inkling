@@ -26,7 +26,19 @@ Inkling won't open while another full-screen app such as Sleeve is open. Close t
 
 ## Install
 
-Unzip `dist/zip/Inkling-0.1.0.zip` onto the Kindle's USB drive, or run `./deploy.sh` over SSH. Open it from KUAL (Inkling AI chat), from the library tile, or from KOReader's Tools menu.
+You need a [jailbroken](https://kindlemodding.org) Kindle on firmware 5.16.3 or newer.
+
+**From a computer.** Download `Inkling-<version>.zip` from the [latest release](https://github.com/wasi-master/inkling/releases/latest) and unzip it onto the Kindle's USB drive, merging the folders.
+
+**With KPM**, the KindleModding package manager, in kterm or over SSH:
+
+```sh
+kpm add-repo https://wasi-master.github.io/kpm-repo/manifest.json
+kpm update
+kpm install inkling
+```
+
+Then open it from the library tile, from KUAL (Inkling AI chat), or from KOReader's Tools menu. `./deploy.sh` copies your own build over SSH.
 
 ## First run
 
@@ -99,7 +111,7 @@ Keys are stored as plain text on the Kindle. The setup page sends them over your
 Needs Zig and Homebrew's cairo, freetype and harfbuzz headers. No Docker.
 
 ```sh
-./build.sh         # Kindle binary and dist/zip
+./build.sh         # Kindle binary, then package.sh: the zip and KPM package in dist/release
 ./build-host.sh    # Mac copy, for screenshots and tests
 tests/run.sh       # all tests, under AddressSanitizer
 build/host/inkling snapshot out/    # every screen as a PNG

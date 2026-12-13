@@ -41,3 +41,4 @@ sed "s|@ICON@|$ICON|" package/Inkling.sh > dist/documents/Inkling.sh
 mkdir -p dist/zip && rm -f dist/zip/*.zip
 (cd dist && COPYFILE_DISABLE=1 zip -qr -X zip/Inkling-$VER.zip extensions documents koreader)
 ls -la build/inkling dist/zip
+./package.sh
