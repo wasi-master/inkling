@@ -1,0 +1,8 @@
+.DS_Store
+._*
+/build/
+/dist/
+# Libraries copied off the Kindle; a link to the ones Sleeve uses.
+/sysroot
+/sysroot/
+__pycache__/

@@ -1,0 +1,39 @@
+# Run on the Kindle through launch.sh: the real screen, the real fonts, a stand-in provider on the Mac.
+snap 01-first
+act MODELS
+act MODELS_PROV 0
+waitgen 8000
+snap 02-model-list
+act MODEL_PICK 0
+act COMPOSE
+type Why is the sky blue?
+act WEB
+snap 03-compose
+act SEND
+wait 500
+snap 04-streaming
+waitgen
+snap 05-answered
+act THINK_SHOW
+snap 06-thinking
+act HOME
+snap 07-home
+act SETTINGS
+act SECTION 0
+act SET_PAGE 14
+snap 08-fonts
+act BACK
+act BACK
+act BACK
+act BACK
+setfont Bookerly
+set text_size 5
+set justify 1
+snap 09-bookerly
+setfont
+set text_size 3
+set justify 0
+set dark 1
+snap 10-dark
+set dark 0
+print

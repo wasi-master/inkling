@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkling setup</title>
+<style>
+  :root { --ink:#111; --soft:#666; --line:#ddd; --paper:#fff; --wash:#f4f4f2; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#eee; --soft:#999; --line:#333; --paper:#141414; --wash:#1e1e1e; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--paper); }
+  main { max-width:620px; margin:0 auto; padding:20px 18px 80px; }
+  h1 { font:600 30px/1.1 Georgia, serif; margin:14px 0 2px; }
+  h2 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); margin:34px 0 8px; }
+  p.sub { color:var(--soft); margin:0 0 8px; }
+  input, textarea, select, button { font:inherit; color:inherit; }
+  input[type=text], input[type=password], input[type=search], textarea, select {
+    width:100%; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; background:var(--paper); }
+  textarea { min-height:110px; resize:vertical; }
+  button { padding:11px 18px; border-radius:999px; border:1.5px solid var(--ink); background:var(--ink); color:var(--paper); font-weight:600; cursor:pointer; }
+  button.plain { background:transparent; color:var(--ink); }
+  button.link { border:0; background:none; color:var(--soft); padding:6px 0; font-weight:400; text-decoration:underline; }
+  .row { display:flex; gap:10px; align-items:center; }
+  .list { border:1.5px solid var(--line); border-radius:14px; overflow:hidden; }
+  .item { border-top:1px solid var(--line); }
+  .item:first-child { border-top:0; }
+  .item > .head { display:flex; justify-content:space-between; gap:12px; padding:13px 14px; cursor:pointer; }
+  .item .name { font-weight:600; }
+  .item .state { color:var(--soft); white-space:nowrap; }
+  .item .state.on { color:var(--ink); font-weight:600; }
+  .item .body { display:none; padding:2px 14px 16px; background:var(--wash); }
+  .item.open .body { display:block; }
+  .item label { display:block; font-size:13px; color:var(--soft); margin:12px 0 4px; }
+  .note { font-size:13px; color:var(--soft); margin-top:8px; }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:var(--paper);
+           padding:10px 18px; border-radius:999px; display:none; max-width:90%; }
+  #gate { margin-top:60px; text-align:center; }
+  #gate input { font-size:30px; letter-spacing:.3em; text-align:center; max-width:260px; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Inkling</h1>
+  <p class="sub">Set up your Kindle from here.</p>
+
+  <div id="gate">
+    <p>Type the code shown on the Kindle.</p>
+    <p><input id="code" type="text" inputmode="numeric" maxlength="6" autocomplete="off"></p>
+    <p><button onclick="enter()">Continue</button></p>
+    <p class="note" id="gatemsg"></p>
+  </div>
+
+  <div id="app" class="hide">
+    <h2>Send to the Kindle</h2>
+    <textarea id="prompt" placeholder="Type or paste a question. It lands in the Kindle's message box."></textarea>
+    <p class="row"><button onclick="sendPrompt()">Send</button></p>
+
+    <h2>Providers</h2>
+    <p><input id="find" type="search" placeholder="Find a provider" oninput="draw()"></p>
+    <div class="list" id="providers"></div>
+    <p class="note">Keys go to the Kindle and stay there. This page never shows a saved key.</p>
+
+    <h2>Add another provider</h2>
+    <div class="list"><div class="item open"><div class="body" style="display:block">
+      <label>Name</label><input id="cname" type="text" placeholder="My server">
+      <label>Address</label><input id="cbase" type="text" placeholder="https://example.com/v1" autocapitalize="off" autocorrect="off">
+      <label>It speaks</label>
+      <select id="cproto">
+        <option value="0">OpenAI chat completions (most servers)</option>
+        <option value="1">Anthropic messages</option>
+        <option value="2">Google Gemini</option>
+        <option value="3">OpenAI responses</option>
+      </select>
+      <label>Key (if it needs one)</label><input id="ckey" type="password" autocomplete="off">
+      <p style="margin:14px 0 0"><button onclick="addCustom()">Add</button></p>
+    </div></div></div>
+
+    <h2>Instructions</h2>
+    <p class="sub">Sent with every conversation. Say how you want answers written.</p>
+    <textarea id="instructions"></textarea>
+    <p><button onclick="saveInstructions()">Save</button></p>
+
+    <h2>Styles</h2>
+    <p class="sub">Ways of answering you can switch between on the Kindle.</p>
+    <div class="list" id="styles"></div>
+    <p><button class="plain" onclick="addStyle()">New style</button></p>
+
+    <h2>Ideas on an empty page</h2>
+    <p class="sub">One per line: the label, a bar, then the text it starts your message with.</p>
+    <textarea id="ideas" placeholder="Explain something | Explain this to me simply: "></textarea>
+    <p><button onclick="saveIdeas()">Save</button></p>
+
+    <h2>Settings</h2>
+    <div id="options"></div>
+  </div>
+</main>
+<div id="toast"></div>
+<script>
+var code = (location.hash || '').replace(/[^0-9]/g, '');
+var state = null, openId = null;
+function $(id) { return document.getElementById(id); }
+function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, 2600); }
+function api(method, path, body) {
+  return fetch(path, { method: method, headers: { 'X-Code': code, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || 'That did not work.'); return j; }); });
+}
+function load(first) {
+  return api('GET', '/api/state').then(function (s) {
+    state = s;
+    $('gate').className = 'hide'; $('app').className = '';
+    if (first) {
+      $('instructions').value = s.instructions;
+      $('ideas').value = s.ideas.map(function (i) { return i.label + ' | ' + i.prompt; }).join('\n');
+    }
+    draw(); drawStyles(); drawOptions();
+  });
+}
+function enter() {
+  code = $('code').value.replace(/[^0-9]/g, '');
+  load(true).catch(function (e) { $('gatemsg').textContent = e.message; });
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function draw() {
+  var q = $('find').value.toLowerCase(), html = '';
+  var list = state.providers.slice().sort(function (a, b) { return (b.ready - a.ready); });
+  list.forEach(function (p) {
+    if (q && p.name.toLowerCase().indexOf(q) < 0) return;
+    var open = p.id === openId;
+    html += '<div class="item' + (open ? ' open' : '') + '"><div class="head" onclick="toggle(\'' + p.id + '\')"><span class="name">' + esc(p.name) +
+      '</span><span class="state' + (p.ready ? ' on' : '') + '">' + (p.ready ? 'Ready' : p.needs_base ? 'Needs an address' : 'Add a key') + '</span></div>';
+    if (open) {
+      html += '<div class="body">';
+      if (p.needs_base || p.base) html += '<label>Address</label><input id="base" type="text" autocapitalize="off" autocorrect="off" value="' + esc(p.base) + '" placeholder="' + esc(p.needs_base ? p.hint : p.default_base) + '">';
+      html += '<label>Key' + (p.local ? ' (only if your server asks for one)' : '') + '</label><input id="key" type="password" autocomplete="off" placeholder="' + (p.has_key ? 'Saved. Paste a new one to replace it.' : 'Paste it here') + '">';
+      if (!p.needs_base && p.hint) html += '<p class="note">Keys come from ' + esc(p.hint) + '</p>';
+      html += '<label>Extra request fields, as JSON (optional)</label><input id="extra" type="text" autocapitalize="off" autocorrect="off" value="' + esc(p.extra) + '" placeholder=\'{"top_p": 0.9}\'>';
+      html += '<p class="row" style="margin:14px 0 0"><button onclick="save(\'' + p.id + '\')">Save</button>';
+      if (!p.needs_base && !p.base) html += '<button class="link" onclick="showBase(\'' + p.id + '\')">Change address</button>';
+      if (p.has_key || p.base) html += '<button class="link" onclick="removeAcc(\'' + p.id + '\')">Remove</button>';
+      html += '</p></div>';
+    }
+    html += '</div>';
+  });
+  $('providers').innerHTML = html || '<div class="item"><div class="head"><span class="state">Nothing by that name.</span></div></div>';
+}
+function toggle(id) { openId = openId === id ? null : id; draw(); }
+function showBase(id) { state.providers.forEach(function (p) { if (p.id === id) p.base = p.default_base; }); draw(); }
+function done(msg) { toast(msg); return new Promise(function (ok) { setTimeout(ok, 350); }).then(function () { return load(false); }); }
+function save(id) {
+  var body = { id: id, key: $('key').value };
+  if ($('base')) body.base = $('base').value;
+  if ($('extra')) {
+    body.extra = $('extra').value.trim();
+    if (body.extra) { try { if (typeof JSON.parse(body.extra) !== 'object') throw 0; } catch (e) { toast('The extra fields are not valid JSON'); return; } }
+  }
+  api('POST', '/api/account', body).then(function () { openId = null; return done('Saved on the Kindle'); }).catch(function (e) { toast(e.message); });
+}
+function removeAcc(id) { api('POST', '/api/account', { id: id, remove: true }).then(function () { openId = null; return done('Removed'); }).catch(function (e) { toast(e.message); }); }
+function addCustom() {
+  var b = { name: $('cname').value, base: $('cbase').value, key: $('ckey').value, proto: +$('cproto').value };
+  if (!b.base) { toast('It needs an address'); return; }
+  api('POST', '/api/custom', b).then(function () { $('cname').value = $('cbase').value = $('ckey').value = ''; return done('Added'); }).catch(function (e) { toast(e.message); });
+}
+function saveInstructions() { api('POST', '/api/settings', { instructions: $('instructions').value }).then(function () { toast('Saved'); }).catch(function (e) { toast(e.message); }); }
+var openStyle = null;
+function drawStyles() {
+  var html = '';
+  state.styles.forEach(function (st, i) {
+    var open = openStyle === st.name;
+    html += '<div class="item' + (open ? ' open' : '') + '"><div class="head" onclick="openStyle = openStyle === state.styles[' + i + '].name ? null : state.styles[' + i + '].name; drawStyles()"><span class="name">' +
+      esc(st.name) + '</span><span class="state' + (st.name === state.style ? ' on' : '') + '">' + (st.name === state.style ? 'New chats' : '') + '</span></div>';
+    if (open) html += '<div class="body"><label>What it tells the model</label><textarea id="styletext">' + esc(st.text) + '</textarea><p class="row" style="margin:12px 0 0">' +
+      '<button onclick="saveStyle(' + i + ')">Save</button><button class="link" onclick="useStyle(' + i + ')">Use for new chats</button>' +
+      (state.styles.length > 1 ? '<button class="link" onclick="removeStyle(' + i + ')">Delete</button>' : '') + '</p></div>';
+    html += '</div>';
+  });
+  $('styles').innerHTML = html;
+}
+function saveStyle(i) { api('POST', '/api/style', { name: state.styles[i].name, text: $('styletext').value }).then(function () { return done('Saved'); }).then(drawStyles).catch(function (e) { toast(e.message); }); }
+function removeStyle(i) { api('POST', '/api/style', { name: state.styles[i].name, remove: true }).then(function () { openStyle = null; return done('Deleted'); }).catch(function (e) { toast(e.message); }); }
+function useStyle(i) { api('POST', '/api/settings', { style: state.styles[i].name }).then(function () { return done('Saved'); }).catch(function (e) { toast(e.message); }); }
+function addStyle() {
+  var n = prompt('Name the style');
+  if (!n) return;
+  api('POST', '/api/style', { name: n.slice(0, 50), text: '' }).then(function () { openStyle = n.slice(0, 50); return done('Added'); }).catch(function (e) { toast(e.message); });
+}
+function saveIdeas() {
+  var ideas = $('ideas').value.split('\n').map(function (l) { var k = l.indexOf('|'); return k < 0 ? { label: l.trim(), prompt: '' } : { label: l.slice(0, k).trim(), prompt: l.slice(k + 1).replace(/^ /, '') }; })
+    .filter(function (i) { return i.label; }).slice(0, 6);
+  api('POST', '/api/ideas', { ideas: ideas }).then(function () { toast('Saved'); }).catch(function (e) { toast(e.message); });
+}
+function drawOptions() {
+  var html = '', sect = '';
+  state.options.forEach(function (o) {
+    if (o.section !== sect) { if (sect) html += '</div>'; sect = o.section; html += '<p class="sub" style="margin:18px 0 6px">' + esc(sect) + '</p><div class="list">'; }
+    html += '<div class="item"><div class="head" style="cursor:default;align-items:center"><span>' + esc(o.label) + '</span><select style="width:auto;max-width:55%" onchange="setOption(\'' + o.key + '\', this.value)">';
+    o.names.forEach(function (n, k) { html += '<option value="' + k + '"' + (k === o.value ? ' selected' : '') + '>' + esc(n) + '</option>'; });
+    html += '</select></div></div>';
+  });
+  if (sect) html += '</div>';
+  $('options').innerHTML = html;
+}
+function setOption(key, v) {
+  var o = {}; o[key] = +v;
+  api('POST', '/api/settings', { options: o }).then(function () { toast('Saved'); state.options.forEach(function (x) { if (x.key === key) x.value = +v; }); }).catch(function (e) { toast(e.message); });
+}
+function sendPrompt() {
+  var t = $('prompt').value;
+  if (!t.trim()) return;
+  api('POST', '/api/prompt', { text: t }).then(function () { $('prompt').value = ''; toast('Sent to the Kindle'); }).catch(function (e) { toast(e.message); });
+}
+if (code.length === 6) { $('code').value = code; load(true).catch(function (e) { $('gatemsg').textContent = e.message; }); }
+</script>
+</body>
+</html>

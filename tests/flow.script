@@ -1,0 +1,30 @@
+# First run: no model chosen. Pick one, ask, read, ask again, change settings.
+snap 01-first-run
+act MODELS
+snap 02-models
+act MODELS_PROV 0
+waitgen 5000
+snap 03-model-list
+act MODEL_PICK 0
+snap 04-ready
+act COMPOSE
+type why is the sky blue?
+act WEB
+snap 05-compose
+act SEND
+wait 300
+snap 06-streaming
+waitgen
+snap 07-answered
+expect air scatters [1]
+act THINK_SHOW
+snap 08-thinking
+act COMPOSE
+type And sunsets?\nTell me more.
+act SEND
+waitgen
+expect Blue: 450 nm
+snap 09-second
+print
+act HOME
+snap 10-conversations

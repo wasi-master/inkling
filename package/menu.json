@@ -1,0 +1,5 @@
+{
+  "items": [
+    { "name": "Inkling AI chat", "priority": 0, "action": "/mnt/us/extensions/inkling/launch.sh", "exitmenu": true }
+  ]
+}

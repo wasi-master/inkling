@@ -1,0 +1,8 @@
+# The setup page: open it, let the test post to it, see what arrived.
+act HOME
+act PROVIDERS
+act SETUP
+webcode build/test/code.txt
+wait 5000
+snap web-after
+print
